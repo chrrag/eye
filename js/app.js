@@ -38,7 +38,11 @@
     var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
     return coarse ? 6.2 : 96 / 25.4;
   }
-  function ppmm() { return S.ppmm || guessPpmm(); }
+  // Browser zoom changes how many CSS pixels make a millimetre; devicePixelRatio
+  // tracks that, so scale the calibration by it to keep letters the same
+  // physical size (and the same letters on each line) at any zoom level.
+  function dpr() { return window.devicePixelRatio || 1; }
+  function ppmm() { return S.ppmm ? S.ppmm * (S.calDpr || dpr()) / dpr() : guessPpmm(); }
 
   // ---------- optics ----------
   // Letter height for a given minimum angle of resolution (MAR, arcmin) at distance d (m):
@@ -46,12 +50,15 @@
   function letterMm(mar, distM) { return 2 * distM * 1000 * Math.tan((5 * mar / 60) * Math.PI / 180 / 2); }
   function letterPx(mar, distM) { return letterMm(mar, distM == null ? S.distance : distM) * ppmm(); }
   function acuity(mar) {
-    if (S.units === 'm') { var v = 6 * mar; return '6/' + (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10); }
-    return '20/' + Math.round(20 * mar);
+    return S.units === 'm' ? metric(mar) : feet(mar);
   }
   function logmar(mar) { var l = Math.log10(mar); return (Math.abs(l) < 0.005 ? 0 : l).toFixed(1); }
-  function feet(mar) { return '20/' + Math.round(20 * mar); }
-  function metric(mar) { var v = 6 * mar; return '6/' + (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10); }
+  // Conventional chart denominators (e.g. logMAR 0.9 is printed 20/160, not 20/159).
+  var FT = [400, 320, 250, 200, 160, 125, 100, 80, 70, 63, 50, 40, 32, 30, 25, 20, 16, 15, 13, 12.5, 10];
+  var MT = [120, 96, 75, 60, 48, 38, 30, 24, 21, 19, 15, 12, 9.5, 9, 7.5, 6, 4.8, 4.5, 3.8, 3];
+  function nice(v, list) { for (var i = 0; i < list.length; i++) if (Math.abs(list[i] - v) / v < 0.02) return list[i]; return v >= 10 ? Math.round(v) : Math.round(v * 10) / 10; }
+  function feet(mar) { return '20/' + nice(20 * mar, FT); }
+  function metric(mar) { return '6/' + nice(6 * mar, MT); }
   function decimal(mar) { var d = 1 / mar; return d >= 1 ? d.toFixed(1) : d.toFixed(2); }
   // All notations for one size: Snellen feet, Snellen metric, decimal, logMAR.
   function notations(mar) { return feet(mar) + ' · ' + metric(mar) + ' · decimal ' + decimal(mar) + ' · logMAR ' + logmar(mar); }
@@ -79,10 +86,11 @@
   // Line-by-line letter chart drawn at true size. Shows the selected line and
   // as many smaller lines below it as fit on screen.
   function chartTest(cfg) {
+    // Each line keeps its own letters whatever the zoom or screen width;
+    // a narrow screen shows the first n of them.
     function rowLetters(st, i, n) {
-      var k = i + ':' + n;
-      if (!st.rows[k]) st.rows[k] = pick(cfg.letters, n);
-      return st.rows[k];
+      if (!st.rows[i]) st.rows[i] = pick(cfg.letters, cfg.levels[i].n);
+      return st.rows[i].slice(0, n);
     }
     return Object.assign({
       far: true,
@@ -104,7 +112,7 @@
           if (shown && used + top + s > H) break;
           var letters = rowLetters(st, i, n), html = '';
           for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0);
-          var row = el('div', 'crow', html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : ''));
+          var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
           row.style.marginTop = top + 'px';
           row.style.height = s + 'px';
           chart.appendChild(row);
@@ -557,7 +565,7 @@
     r.addEventListener('input', drawCard);
     $('#ppmm-minus').addEventListener('click', function () { r.value = (parseFloat(r.value) - 0.02).toFixed(2); drawCard(); });
     $('#ppmm-plus').addEventListener('click', function () { r.value = (parseFloat(r.value) + 0.02).toFixed(2); drawCard(); });
-    $('#calib-save').addEventListener('click', function () { S.ppmm = parseFloat(r.value); save(); renderSettings(); toast('Screen calibrated'); });
+    $('#calib-save').addEventListener('click', function () { S.ppmm = parseFloat(r.value); S.calDpr = dpr(); save(); renderSettings(); toast('Screen calibrated'); });
     $('#distance').addEventListener('change', function () {
       var v = parseFloat(this.value);
       if (v > 0.2 && v < 20) { S.distance = v; save(); }
@@ -665,8 +673,17 @@
 
   function bindStage() {
     var stage = $('#stage'), sx = 0, sy = 0, down = false;
-    stage.addEventListener('pointerdown', function (e) { down = true; sx = e.clientX; sy = e.clientY; });
+    var pointers = 0, multi = false;
+    function zoomed() { return window.visualViewport && window.visualViewport.scale > 1.05; }
+    stage.addEventListener('pointerdown', function (e) {
+      pointers++;
+      if (pointers > 1) multi = true;
+      down = true; sx = e.clientX; sy = e.clientY;
+    });
     stage.addEventListener('pointerup', function (e) {
+      pointers = Math.max(0, pointers - 1);
+      // A pinch, or a pan while pinch-zoomed in, is not a swipe.
+      if (multi || zoomed()) { if (!pointers) multi = false; down = false; return; }
       if (!down || !cur) return;
       down = false;
       var dx = e.clientX - sx, dy = e.clientY - sy, dist = Math.sqrt(dx * dx + dy * dy);
@@ -678,7 +695,7 @@
       cur.test.swipe(cur.st, dir, angle);
       draw();
     });
-    stage.addEventListener('pointercancel', function () { down = false; });
+    stage.addEventListener('pointercancel', function () { down = false; pointers = Math.max(0, pointers - 1); if (!pointers) multi = false; });
     document.addEventListener('keydown', function (e) {
       if (!cur) return;
       if (e.key === 'Escape') { if (!$('#intro').hidden) $('#intro').hidden = true; else closeTest(); return; }
@@ -689,7 +706,14 @@
     $('#info').addEventListener('click', function (e) { e.stopPropagation(); $('#intro').hidden = false; showHud(true); });
     $('#intro-start').addEventListener('click', startTest);
     var rt;
-    window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(draw, 120); });
+    // Redraw only when the layout really changes (rotation, window size,
+    // browser zoom), not when a pinch only magnifies the view.
+    var lastLayout = '';
+    function layoutKey() { var t = $('#test'); return t.clientWidth + 'x' + t.clientHeight + '@' + dpr(); }
+    window.addEventListener('resize', function () {
+      clearTimeout(rt);
+      rt = setTimeout(function () { var k = layoutKey(); if (k !== lastLayout) { lastLayout = k; draw(); } }, 120);
+    });
   }
   function startTest() { $('#intro').hidden = true; enterImmersive(); showHud(false); }
 

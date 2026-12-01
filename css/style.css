@@ -95,10 +95,10 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 .check input { width: 22px; height: 22px; }
 
 /* ---------- test view ---------- */
-#test { position: fixed; inset: 0; background: #fff; color: #000; overflow: hidden; }
+#test { position: fixed; inset: 0; background: #fff; color: #000; overflow: hidden; overscroll-behavior: none; }
 #test.inv { background: #000; color: #fff; }
 .stage {
-  position: absolute; inset: 0; overflow: hidden; touch-action: none;
+  position: absolute; inset: 0; overflow: hidden; touch-action: pinch-zoom; overscroll-behavior: none;
   display: flex; align-items: center; justify-content: center;
   -webkit-user-select: none; user-select: none;
 }
@@ -107,10 +107,11 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 .center { display: flex; align-items: center; justify-content: center; }
 .opt { display: block; flex: none; shape-rendering: geometricPrecision; }
 
-.chart { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; }
-.crow { position: relative; display: flex; width: 100%; justify-content: center; }
+.chart { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; flex: none; }
+.crow { display: flex; flex-wrap: nowrap; width: 100%; justify-content: center; white-space: nowrap; }
+.letters { position: relative; display: flex; flex-wrap: nowrap; flex: none; align-items: center; height: 100%; }
 .rowlabel {
-  position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 64px; text-align: left;
+  position: absolute; left: calc(100% + 8px); top: 50%; transform: translateY(-50%); width: 64px; text-align: left;
   font: 500 9.5px/1.25 -apple-system, Helvetica, Arial, sans-serif; color: #7a7a7a; white-space: normal;
 }
 .rowlabel b { font-size: 12px; font-weight: 700; color: #555; }
@@ -136,7 +137,7 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 
 .cs { display: flex; align-items: center; justify-content: center; gap: 8%; width: 100%; }
 .cs-col { flex-direction: column; gap: 6vh; }
-.triplet { position: relative; display: flex; }
+.triplet { position: relative; display: flex; flex-wrap: nowrap; flex: none; }
 .triplet .rowlabel { right: auto; left: 50%; top: auto; bottom: -20px; transform: translateX(-50%); width: auto; white-space: nowrap; }
 
 .plate { display: block; border-radius: 50%; }
@@ -144,7 +145,7 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 
 .duo { position: absolute; inset: 0; display: flex; }
 .duo-col { flex-direction: column; }
-.duo-half { flex: 1; display: flex; align-items: center; justify-content: center; color: #000; }
+.duo-half { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; color: #000; }
 
 /* HUD */
 .hud {
