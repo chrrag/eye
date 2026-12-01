@@ -107,7 +107,16 @@
     </div>
     <button id="info" type="button" class="hbtn round" aria-label="Instructions">i</button>
   </div>
-  <div id="hud-bottom" class="hud autohide"><div id="hud-buttons"></div></div>
+  <div id="hud-bottom" class="hud autohide">
+    <div id="zoombar" class="zoombar">
+      <button id="zoom-minus" type="button" class="hbtn round" aria-label="Zoom out">−</button>
+      <input id="zoom" type="range" min="-2" max="2" step="0.01" value="0" aria-label="Zoom">
+      <button id="zoom-plus" type="button" class="hbtn round" aria-label="Zoom in">+</button>
+      <span id="zoom-out" class="zoom-out">100%</span>
+      <button id="zoom-reset" type="button" class="hbtn">100%</button>
+    </div>
+    <div id="hud-buttons"></div>
+  </div>
   <div id="measure" class="measure" hidden></div>
   <div id="pad" class="pad" hidden></div>
   <div id="intro" class="sheet-wrap" hidden>

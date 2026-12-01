@@ -1,5 +1,5 @@
 // Offline cache: serve files from cache, refresh them in the background.
-var CACHE = 'eye-tests-v4';
+var CACHE = 'eye-tests-v5';
 var FILES = ['./', 'index.html', 'css/style.css', 'js/optotypes.js', 'js/plates.js', 'js/app.js',
   'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 
