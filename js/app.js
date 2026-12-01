@@ -71,8 +71,10 @@
   function srgbDecode(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
 
   // Snellen lines (feet denominators) with the traditional letter count per line.
-  var SNELLEN = [[200, 1], [100, 2], [70, 3], [50, 4], [40, 5], [30, 6], [25, 7], [20, 8], [15, 8], [13, 8], [10, 8]]
-    .map(function (p) { return { mar: p[0] / 20, n: p[1] }; });
+  // The classic Snellen chart sequence, one line per acuity step.
+  var SNELLEN = [[200, 'E'], [100, 'FP'], [70, 'TOZ'], [50, 'LPED'], [40, 'PECFD'], [30, 'EDFCZP'], [25, 'FELOPZD'],
+    [20, 'DEFPOTEC'], [15, 'LEFODPCT'], [13, 'FDPLTCEO'], [10, 'PEZOLCFTD']]
+    .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split('') }; });
   // ETDRS / ISO 8596 progression: logMAR 1.0 down to -0.3 in 0.1 steps, 5 optotypes per line.
   var LOGMAR = [];
   for (var lm = 10; lm >= -3; lm--) LOGMAR.push({ mar: Math.pow(10, lm / 10), n: 5 });
@@ -89,7 +91,7 @@
     // Each line keeps its own letters whatever the zoom or screen width;
     // a narrow screen shows the first n of them.
     function rowLetters(st, i, n) {
-      if (!st.rows[i]) st.rows[i] = pick(cfg.letters, cfg.levels[i].n);
+      if (!st.rows[i]) st.rows[i] = (cfg.levels[i].classic && !st.shuffled) ? cfg.levels[i].classic : pick(cfg.letters, cfg.levels[i].n);
       return st.rows[i].slice(0, n);
     }
     return Object.assign({
@@ -129,20 +131,21 @@
           buttons: [
             { t: 'Bigger', fn: function () { st.level = Math.max(st.first, st.level - 1); }, off: st.level <= st.first },
             { t: 'Smaller', fn: function () { st.level = Math.min(cfg.levels.length - 1, st.level + 1); }, off: st.level >= cfg.levels.length - 1 },
-            { t: 'New letters', fn: function () { st.rows = {}; } },
+            { t: 'New letters', fn: function () { st.rows = {}; st.shuffled = true; } },
+            cfg.levels[0].classic && st.shuffled ? { t: 'Classic letters', fn: function () { st.rows = {}; st.shuffled = false; } } : null,
             { t: st.single ? 'Full chart' : 'One line', fn: function () { st.single = !st.single; } }
-          ]
+          ].filter(Boolean)
         };
       },
       swipe: function (st, dir) {
         if (dir === 'up') st.level = Math.min(cfg.levels.length - 1, st.level + 1);
         else if (dir === 'down') st.level = Math.max(st.first, st.level - 1);
-        else st.rows = {};
+        else { st.rows = {}; st.shuffled = true; }
       },
       key: function (st, k) {
         if (k === 'ArrowDown') st.level = Math.min(cfg.levels.length - 1, st.level + 1);
         else if (k === 'ArrowUp') st.level = Math.max(st.first, st.level - 1);
-        else if (k === ' ' || k === 'n') st.rows = {};
+        else if (k === ' ' || k === 'n') { st.rows = {}; st.shuffled = true; }
         else return false;
         return true;
       }
@@ -453,10 +456,10 @@
   var TESTS = [
     chartTest({
       id: 'snellen', name: 'Snellen chart', cat: 'Distance acuity',
-      standard: 'Snellen (1862): letters on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin. Lines 20/200 to 20/10.',
-      exact: true, fit: 'Letter sizes are exact for your calibrated screen and distance. Lines too big for the screen are skipped.',
+      standard: 'Snellen (1862): the classic 11-line chart (E, FP, TOZ, LPED … PEZOLCFTD) in block letters on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. Lines 20/200 to 20/10.',
+      exact: true, fit: 'Letter sizes are exact for your calibrated screen and distance. Lines too big for the screen are skipped, and a line too wide for the screen shows its first letters.',
       desc: 'The classic eye-doctor letter chart.',
-      dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, gap: 0.6, rowGap: 0.9,
+      dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, gap: 1, rowGap: 1,
       intro: '<p>Stand at your test distance (set in Settings). Cover one eye.</p><p>Read each line from the top. The smallest line where you read most letters is your result. Swipe up for smaller lines and down for bigger ones.</p><p>Repeat with the other eye.</p>'
     }),
     chartTest({

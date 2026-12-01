@@ -22,7 +22,7 @@ It works offline after the first visit.
 
 | Group | Test | Standard it follows | To standard? |
 |---|---|---|---|
-| Distance acuity | Snellen chart | Snellen (1862) letters on a 5 × 5 grid, 20/20 = 5 arcmin; lines 20/200 to 20/10 | Yes (sizes) |
+| Distance acuity | Snellen chart | Classic 11-line Snellen sequence (E, FP, TOZ … PEZOLCFTD), block letters on a 5 × 5 grid, 20/20 = 5 arcmin, spacing 1 letter | Yes (sizes) |
 | Distance acuity | ETDRS / LogMAR chart | ETDRS (Ferris 1982), Bailey-Lovie layout, Sloan letters; 5 letters/line, 0.1 logMAR steps 1.0 to −0.3, spacing = 1 letter, line gap = next line's height (ISO 8596 progression) | Yes (fewer than 5 letters on narrow screens) |
 | Distance acuity | HOTV chart | H, O, T, V in the ETDRS logMAR layout, for children | Yes (no matching card) |
 | Distance acuity | Tumbling E | Equal bars and gaps on a 5 × 5 grid, 4 orientations, 3 of 5 to pass | Yes |
