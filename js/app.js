@@ -31,7 +31,7 @@
   };
 
   // ---------- settings ----------
-  var DEFAULTS = { ppmm: null, distance: 3, units: 'ft', mirror: false, invert: false };
+  var DEFAULTS = { ppmm: null, distance: 3, units: 'ft', mirror: false, invert: false, labels: true };
   var S = Object.assign({}, DEFAULTS, store.get('settings', {}));
   function save() { store.set('settings', S); }
   function guessPpmm() {
@@ -50,6 +50,12 @@
     return '20/' + Math.round(20 * mar);
   }
   function logmar(mar) { var l = Math.log10(mar); return (Math.abs(l) < 0.005 ? 0 : l).toFixed(1); }
+  function feet(mar) { return '20/' + Math.round(20 * mar); }
+  function metric(mar) { var v = 6 * mar; return '6/' + (v >= 10 ? Math.round(v) : Math.round(v * 10) / 10); }
+  function decimal(mar) { var d = 1 / mar; return d >= 1 ? d.toFixed(1) : d.toFixed(2); }
+  // All notations for one size: Snellen feet, Snellen metric, decimal, logMAR.
+  function notations(mar) { return feet(mar) + ' · ' + metric(mar) + ' · decimal ' + decimal(mar) + ' · logMAR ' + logmar(mar); }
+  function otherNotations(mar) { return (S.units === 'm' ? feet(mar) : metric(mar)) + ' · ' + decimal(mar) + ' · ' + logmar(mar); }
   function fmtDist(m) {
     var ft = m * 3.28084;
     return (Math.round(m * 100) / 100) + ' m (' + (ft >= 10 ? Math.round(ft) : Math.round(ft * 10) / 10) + ' ft)';
@@ -81,13 +87,16 @@
     return Object.assign({
       far: true,
       init: function () { return { level: 0, rows: {}, single: false, first: 0 }; },
+      measure: function (st) { return 'Top line ' + notations(cfg.levels[st.level].mar) + ' · at ' + fmtDist(S.distance); },
       render: function (stage, st) {
-        var box = stage.getBoundingClientRect(), W = box.width * 0.94, H = box.height * 0.9;
+        var labW = S.labels ? 70 : 0;
+        var box = stage.getBoundingClientRect(), W = box.width * 0.97 - labW, H = box.height * 0.92 - (S.labels ? 48 : 0);
         var lv = cfg.levels, i, first = lv.length - 1;
         for (i = 0; i < lv.length; i++) { var s0 = letterPx(lv[i].mar); if (s0 <= H && s0 <= W) { first = i; break; } }
         st.first = first;
         if (st.level < first) st.level = first;
         var chart = el('div', 'chart'), used = 0, shown = 0;
+        chart.style.paddingRight = labW + 'px';
         for (i = st.level; i < lv.length; i++) {
           var s = letterPx(lv[i].mar), g = s * cfg.gap;
           var n = Math.min(lv[i].n, Math.max(1, Math.floor((W + g) / (s + g))));
@@ -95,7 +104,7 @@
           if (shown && used + top + s > H) break;
           var letters = rowLetters(st, i, n), html = '';
           for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0);
-          var row = el('div', 'crow', html + '<span class="rowlabel">' + acuity(lv[i].mar) + '</span>');
+          var row = el('div', 'crow', html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : ''));
           row.style.marginTop = top + 'px';
           row.style.height = s + 'px';
           chart.appendChild(row);
@@ -108,7 +117,7 @@
         var mar = cfg.levels[st.level].mar;
         var note = st.first > 0 ? 'Larger lines need you to stand closer than ' + fmtDist(S.distance) + '.' : '';
         return {
-          label: acuity(mar) + ' · logMAR ' + logmar(mar), note: note,
+          label: 'Top line ' + notations(mar), note: note,
           buttons: [
             { t: 'Bigger', fn: function () { st.level = Math.max(st.first, st.level - 1); }, off: st.level <= st.first },
             { t: 'Smaller', fn: function () { st.level = Math.min(cfg.levels.length - 1, st.level + 1); }, off: st.level >= cfg.levels.length - 1 },
@@ -155,6 +164,10 @@
       far: true,
       pad: true,
       init: function () { return { level: 0, trial: 0, correct: 0, dir: nextDir(-1), best: -1, done: false, started: false, first: 0, last: '' }; },
+      measure: function (st) {
+        if (st.done) return st.best < 0 ? 'No size passed' : 'Result ' + notations(cfg.levels[st.best].mar);
+        return notations(cfg.levels[st.level].mar) + ' · ' + st.correct + ' right of ' + st.trial + ' · at ' + fmtDist(S.distance);
+      },
       render: function (stage, st) {
         var box = stage.getBoundingClientRect(), lim = Math.min(box.width, box.height) * 0.8;
         var first = cfg.levels.length - 1;
@@ -164,7 +177,7 @@
         if (st.done) {
           var res;
           if (st.best < 0) res = 'Not read at ' + acuity(cfg.levels[st.first].mar) + ', the largest size that fits at ' + fmtDist(S.distance) + '. Try a shorter distance.';
-          else res = '<b>' + acuity(cfg.levels[st.best].mar) + '</b><br><small>logMAR ' + logmar(cfg.levels[st.best].mar) + ' · smallest size with 3 of 5 right</small>';
+          else res = '<b>' + acuity(cfg.levels[st.best].mar) + '</b><br>' + notations(cfg.levels[st.best].mar) + '<br><small>Smallest size with 3 of 5 right</small>';
           stage.appendChild(el('div', 'result', '<p class="result-title">Result</p><p class="result-value">' + res + '</p><p class="result-hint">Cover the other eye and tap Restart to test it.</p>'));
           return;
         }
@@ -174,7 +187,7 @@
       hud: function (st) {
         var mar = cfg.levels[st.level].mar;
         return {
-          label: st.done ? 'Done' : acuity(mar) + ' · logMAR ' + logmar(mar) + ' · try ' + (st.trial + 1) + ' of 5',
+          label: st.done ? 'Done' : notations(mar) + ' · try ' + (st.trial + 1) + ' of 5',
           note: st.done ? '' : (st.last === 'right' ? 'Last answer: right ✓' : st.last === 'wrong' ? 'Last answer: wrong ✗' : 'Answer with the arrows, a swipe, or the keyboard.'),
           buttons: [{ t: 'Restart', fn: function () { Object.assign(st, this.init()); }.bind(this) }],
           pad: st.done ? null : { dirs: dirs, answer: function (d) { answer(st, d); } }
@@ -200,6 +213,7 @@
     exact: false, fit: 'Exact on screens at least 10 cm across. On a phone the grid is smaller and the viewing distance is shortened to keep each square at 1°.',
     desc: 'Checks the central field for wavy, missing or blurred areas.',
     dist: 'close',
+    measure: function (st) { return 'Each square = 1° at ' + Math.round(st.distCm || 30) + ' cm · whole grid = 20° × 20° · result: normal, or mark where lines bend or vanish'; },
     intro: '<p>Wear your reading glasses. Cover one eye and hold the phone at the distance shown at the top.</p><p>Look only at the center dot. Are all lines straight and all squares the same? Are any areas wavy, blurred or missing?</p><p>Repeat with the other eye. See an eye doctor promptly if anything looks distorted or missing, especially if it is new.</p>',
     init: function () { return {}; },
     render: function (stage, st) {
@@ -227,6 +241,7 @@
     exact: false, fit: 'Layout follows the clock-dial form; line width is not tied to a specific acuity.',
     desc: 'Lines that look darker or sharper in one direction suggest astigmatism.',
     dist: 'far', far: true,
+    measure: function () { return 'Lines every 30° (1 to 12 o’clock) · result: all equal, or the darkest clock numbers (axis ≈ smaller number × 30°)'; },
     intro: '<p>Stand at your test distance with your usual glasses or contacts. Cover one eye.</p><p>Do all lines look equally black and sharp? If some look darker or crisper, note the clock numbers.</p><p>Repeat with the other eye.</p>',
     init: function () { return {}; },
     render: function (stage) {
@@ -251,6 +266,7 @@
     exact: true, fit: 'Exact once the screen is calibrated.',
     desc: 'Paragraphs from N24 down to N5 for reading vision.',
     dist: 'near', scroll: true,
+    measure: function () { return 'N-point at 40 cm · result: smallest N size read (N8 ≈ 1.0M ≈ 20/50)'; },
     intro: '<p>Wear your reading glasses if you use them. Hold the phone 40 cm (16 in) from your eyes in good light.</p><p>Cover one eye and read down to the smallest paragraph you can read comfortably. Scroll for smaller text.</p>',
     texts: {
       24: 'Clear eyes see far.',
@@ -269,7 +285,7 @@
       var card = el('div', 'nearcard'), sizes = [24, 18, 14, 12, 10, 9, 8, 6, 5];
       sizes.forEach(function (n) {
         var px = n * (25.4 / 72) * ppmm();
-        var p = el('div', 'nearrow', '<span class="nlabel">N' + n + ' · ≈' + nearTest.jaeger[n] + '</span><p style="font-size:' + px.toFixed(2) + 'px">' + esc(nearTest.texts[n]) + '</p>');
+        var p = el('div', 'nearrow', '<span class="nlabel"><b>N' + n + '</b> · ≈' + nearTest.jaeger[n] + ' · ' + (n / 8).toFixed(2) + 'M · ≈' + feet((n / 8) / 0.4) + ' (' + metric((n / 8) / 0.4) + ') at 40 cm</span><p style="font-size:' + px.toFixed(2) + 'px">' + esc(nearTest.texts[n]) + '</p>');
         card.appendChild(p);
       });
       stage.appendChild(card);
@@ -298,6 +314,10 @@
     exact: false, fit: 'Same triplet steps, but letters are sized to the screen (the printed chart uses 3° letters) and an 8-bit screen stops at about ' + (CS.length ? CS[CS.length - 1].logcs.toFixed(2) : '2') + ' log CS.',
     desc: 'Faint gray letters measure contrast sensitivity, not sharpness.',
     dist: 'far', noInvert: true,
+    measure: function (st) {
+      var a = CS[st.row * 2], b = CS[st.row * 2 + 1];
+      return 'log CS ' + a.logcs.toFixed(2) + (b ? ' / ' + b.logcs.toFixed(2) : '') + ' · result: faintest triplet with 2 of 3 right (normal adult ≈ 1.65 or more)';
+    },
     intro: '<p>Use normal room light and medium-high screen brightness. Stand about 1 m (3 ft) away and cover one eye.</p><p>Read each group of three letters, getting fainter. Your score is the faintest group where you read 2 of 3 letters right.</p>',
     init: function () { return { row: 0, rows: {} }; },
     rowCount: function () { return Math.ceil(CS.length / 2); },
@@ -310,7 +330,7 @@
         if (!st.rows[t]) st.rows[t] = pick(SLOAN, 3);
         var gray = CS[t].v, color = 'rgb(' + gray + ',' + gray + ',' + gray + ')', html = '';
         for (var k = 0; k < 3; k++) html += Opt.svg(st.rows[t][k], s, 0, k < 2 ? s * 0.5 : 0);
-        var trip = el('div', 'triplet', html + '<span class="rowlabel">' + CS[t].logcs.toFixed(2) + '</span>');
+        var trip = el('div', 'triplet', html + (S.labels ? '<span class="rowlabel">log CS ' + CS[t].logcs.toFixed(2) + ' · ' + (CS[t].c * 100).toFixed(CS[t].c < 0.1 ? 1 : 0) + '%</span>' : ''));
         trip.style.color = color;
         wrap.appendChild(trip);
       }
@@ -349,6 +369,10 @@
     exact: false, fit: 'Original generated plates, not a published plate set, on an uncalibrated phone screen. Screening and fun only; it cannot diagnose color blindness.',
     desc: '1 control plate, 6 red-green plates and 2 blue-yellow plates.',
     dist: 'near', noInvert: true,
+    measure: function (st) {
+      var p = st.plates[st.i], kind = { control: 'control', redgreen: 'red-green', redgreen2: 'red-green', tritan: 'blue-yellow' }[p.palette];
+      return 'Plate ' + (st.i + 1) + ' of ' + st.plates.length + ' · ' + kind + ' · result: count plates read right out of 8 (screening only)';
+    },
     intro: '<p>Use good daylight-like light, full brightness, and turn off night mode, True Tone or blue-light filters.</p><p>Hold the phone at arm’s length and say the number you see in each plate. Then tap Show answer.</p><p>The first plate should be readable by everyone.</p>',
     init: function () { return { i: 0, plates: newPlates(), reveal: false }; },
     render: function (stage, st) {
@@ -384,6 +408,7 @@
     exact: false, fit: 'Screen red and green only approximate the filter wavelengths of a clinical chart.',
     desc: 'Are the letters clearer on red or on green?',
     dist: 'far', far: true, noInvert: true,
+    measure: function () { return 'Result: red sharper = more minus (short-sighted or under-corrected) · green sharper = less minus (over-corrected) · equal = balanced'; },
     intro: '<p>Wear your distance glasses or contacts. Stand at your test distance and cover one eye.</p><p>Are the black letters sharper on the red side, the green side, or about the same? Red sharper often means short-sighted (or under-corrected); green sharper can mean over-corrected.</p>',
     init: function () { return { rings: false, letters: pick(SLOAN, 3) }; },
     render: function (stage, st) {
@@ -515,6 +540,7 @@
     $('#units').value = S.units;
     $('#mirror').checked = S.mirror;
     $('#invert').checked = S.invert;
+    $('#labels').checked = S.labels;
   }
   function drawCard() {
     var p = parseFloat($('#ppmm').value), wrap = $('#card-wrap');
@@ -543,6 +569,7 @@
     $('#units').addEventListener('change', function () { S.units = this.value; save(); });
     $('#mirror').addEventListener('change', function () { S.mirror = this.checked; save(); });
     $('#invert').addEventListener('change', function () { S.invert = this.checked; save(); applyTheme(); });
+    $('#labels').addEventListener('change', function () { S.labels = this.checked; save(); });
     $('#reset').addEventListener('click', function () { S = Object.assign({}, DEFAULTS); save(); renderSettings(); toast('Settings reset'); });
     window.addEventListener('resize', function () { if (!$('#settings').hidden) drawCard(); });
   }
@@ -583,6 +610,10 @@
     stage.innerHTML = '';
     stage.className = 'stage' + (cur.test.scroll ? ' scroll' : '') + (S.mirror && cur.test.far ? ' mirror' : '');
     cur.test.render(stage, cur.st);
+    var tag = $('#measure');
+    var m = S.labels && cur.test.measure ? cur.test.measure(cur.st) : '';
+    tag.textContent = m;
+    tag.hidden = !m;
     drawHud();
   }
 
