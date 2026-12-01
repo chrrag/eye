@@ -84,6 +84,12 @@
   var SNELLEN_A4 = [[200, 'N'], [100, 'RD'], [70, 'HZO'], [50, 'SNCV'], [40, 'KDRHO'], [30, 'ZOVSCN'], [25, 'DHKNVRS'],
     [20, 'OZCHVSDK']]
     .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split('') }; });
+  // Dr Klos's wall chart ("based on a visual angle of one minute"): the classic
+  // eleven lines 20/200 to 20/10 in serif letters, with a green bar under
+  // 20/30 and a red bar under 20/20.
+  var SNELLEN_KLOS = [[200, 'E'], [100, 'FP'], [70, 'TOZ'], [50, 'LPED'], [40, 'PECFD'], [30, 'EDFCZP', 'green'],
+    [25, 'FELOPZD'], [20, 'DEFPOTEC', 'red'], [15, 'LEFODPCT'], [13, 'FDPLTCEO'], [10, 'PEZOLCFTD']]
+    .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split(''), bar: p[2] }; });
   // ETDRS / ISO 8596 progression: logMAR 1.0 down to -0.3 in 0.1 steps, 5 optotypes per line.
   var LOGMAR = [];
   for (var lm = 10; lm >= -3; lm--) LOGMAR.push({ mar: Math.pow(10, lm / 10), n: 5 });
@@ -125,7 +131,17 @@
           var s = letterPx(lv[i].mar), g = s * cfg.gap;
           var n = Math.min(lv[i].n, Math.max(1, Math.floor((W + g) / (s + g))));
           var top = shown ? s * cfg.rowGap : 0;
+          // A colored bar above this line (as on charts that mark 20/30 and 20/20).
+          var bar = shown && cur(st).levels[i - 1].bar, barH = bar ? Math.max(3, s * 0.6) : 0;
+          if (bar) top += barH + s * cfg.rowGap;
           if (shown && used + top + s > H) break;
+          if (bar) {
+            var bw = n * s + (n - 1) * g, b = el('div', 'cbar ' + bar);
+            b.style.cssText = 'width:' + bw + 'px;height:' + barH + 'px;margin:' + (s * cfg.rowGap) + 'px auto 0';
+            chart.appendChild(b);
+            top -= barH + s * cfg.rowGap;
+            used += barH + s * cfg.rowGap;
+          }
           var letters = rowLetters(st, i, n), html = '';
           for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0, cur(st).font);
           var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + zoomTag() + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
@@ -474,13 +490,14 @@
   var TESTS = [
     chartTest({
       id: 'snellen', name: 'Snellen chart', cat: 'Distance acuity',
-      standard: 'Snellen letter charts, two letter sets to pick from with the Chart button. Johnson City Eye Clinic chart: nine lines 20/200 to 20/20 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT) in slab-serif letters. 20 ft A4 chart: eight lines 20/200 to 20/20 (N, RD, HZO, SNCV, KDRHO, ZOVSCN, DHKNVRS, OZCHVSDK) in Sloan-style sans-serif letters. Both on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. Sizes follow your test distance, not the printed charts’ distances.',
+      standard: 'Snellen letter charts, three letter sets to pick from with the Chart button. Johnson City Eye Clinic chart: nine lines 20/200 to 20/20 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT) in slab-serif letters. 20 ft A4 chart: eight lines 20/200 to 20/20 (N, RD, HZO, SNCV, KDRHO, ZOVSCN, DHKNVRS, OZCHVSDK) in Sloan-style sans-serif letters. Dr Klos’s wall chart: eleven lines 20/200 to 20/10 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT, FDPLTCEO, PEZOLCFTD) in serif letters, with a green bar under 20/30 and a red bar under 20/20. All on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. Sizes follow your test distance, not the printed charts’ distances.',
       exact: true, fit: 'Letter sizes are exact for your calibrated screen and distance. Lines too big for the screen are skipped, and a line too wide for the screen shows its first letters.',
       desc: 'The classic eye-doctor letter chart.',
       dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, font: 'serif', gap: 1, rowGap: 1,
       sets: [
         { name: 'Johnson City', levels: SNELLEN, letters: SNELLEN_LETTERS, font: 'serif' },
-        { name: '20 ft A4', levels: SNELLEN_A4, letters: SLOAN }
+        { name: '20 ft A4', levels: SNELLEN_A4, letters: SLOAN },
+        { name: 'Dr Klos', levels: SNELLEN_KLOS, letters: SNELLEN_LETTERS, font: 'serif' }
       ],
       intro: '<p>Stand at your test distance (set in Settings). Cover one eye.</p><p>Read each line from the top. The smallest line where you read most letters is your result. Swipe up for smaller lines and down for bigger ones.</p><p>Repeat with the other eye.</p>'
     }),

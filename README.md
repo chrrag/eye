@@ -22,7 +22,7 @@ It works offline after the first visit.
 
 | Group | Test | Standard it follows | To standard? |
 |---|---|---|---|
-| Distance acuity | Snellen chart | Two letter sets, picked with the Chart button: the Johnson City Eye Clinic chart (nine lines 20/200 to 20/20, E … LEFODPCT, slab-serif) and the 20 ft A4 chart (eight lines 20/200 to 20/20, N … OZCHVSDK, sans-serif). 5 × 5 grid, 20/20 = 5 arcmin, spacing 1 letter | Yes (sizes) |
+| Distance acuity | Snellen chart | Three letter sets, picked with the Chart button: the Johnson City Eye Clinic chart (nine lines 20/200 to 20/20, E … LEFODPCT, slab-serif) and the 20 ft A4 chart (eight lines 20/200 to 20/20, N … OZCHVSDK, sans-serif) and Dr Klos’s wall chart (eleven lines 20/200 to 20/10, E … PEZOLCFTD, serif, green bar under 20/30 and red bar under 20/20). 5 × 5 grid, 20/20 = 5 arcmin, spacing 1 letter | Yes (sizes) |
 | Distance acuity | ETDRS / LogMAR chart | ETDRS (Ferris 1982), Bailey-Lovie layout, Sloan letters; 5 letters/line, 0.1 logMAR steps 1.0 to −0.3, spacing = 1 letter, line gap = next line's height (ISO 8596 progression) | Yes (fewer than 5 letters on narrow screens) |
 | Distance acuity | HOTV chart | H, O, T, V in the ETDRS logMAR layout, for children | Yes (no matching card) |
 | Distance acuity | Tumbling E | Equal bars and gaps on a 5 × 5 grid, 4 orientations, 3 of 5 to pass | Yes |
@@ -72,3 +72,4 @@ The printed charts the Snellen letter sets come from are in `docs/`:
 
 - `docs/JCE_PediatricEyeChart.pdf`: Johnson City Eye Clinic Snellen and pediatric charts (10 ft).
 - `docs/snellen-chart-20ft-a4.pdf`: Snellen eye chart for 20 ft, A4.
+- `docs/dr-klos-snellen-chart.jpg`: photo of Dr Klos’s wall Snellen chart.
