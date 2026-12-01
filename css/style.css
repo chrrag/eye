@@ -108,6 +108,9 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 .opt { display: block; flex: none; shape-rendering: geometricPrecision; }
 
 .chart { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 100%; flex: none; }
+.cbar { border-radius: 1px; }
+.cbar.green { background: #1f6b52; }
+.cbar.red { background: #d8423b; }
 .crow { display: flex; flex-wrap: nowrap; width: 100%; justify-content: center; white-space: nowrap; }
 .letters { position: relative; display: flex; flex-wrap: nowrap; flex: none; align-items: center; height: 100%; }
 .rowlabel {
