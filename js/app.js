@@ -73,10 +73,11 @@
   function srgbEncode(L) { return L <= 0.0031308 ? 12.92 * L : 1.055 * Math.pow(L, 1 / 2.4) - 0.055; }
   function srgbDecode(v) { return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
 
-  // Snellen lines (feet denominators) with the traditional letter count per line.
-  // The classic Snellen chart sequence, one line per acuity step.
-  var SNELLEN = [[200, 'E'], [100, 'FP'], [70, 'TOZ'], [50, 'LPED'], [40, 'PECFD'], [30, 'EDFCZP'], [25, 'FELOPZD'],
-    [20, 'DEFPOTEC'], [15, 'LEFODPCT'], [13, 'FDPLTCEO'], [10, 'PEZOLCFTD']]
+  // Snellen lines (feet denominators) and letters, line for line as printed on
+  // the Snellen eye chart the user picked (Johnson City Eye Clinic, 10 ft):
+  // nine lines from 20/200 to 20/20.
+  var SNELLEN = [[200, 'E'], [100, 'FP'], [80, 'TOZ'], [63, 'LPED'], [50, 'PECFD'], [40, 'EDFCZP'], [32, 'FELOPZD'],
+    [25, 'DEFPOTEC'], [20, 'LEFODPCT']]
     .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split('') }; });
   // ETDRS / ISO 8596 progression: logMAR 1.0 down to -0.3 in 0.1 steps, 5 optotypes per line.
   var LOGMAR = [];
@@ -116,7 +117,7 @@
           var top = shown ? s * cfg.rowGap : 0;
           if (shown && used + top + s > H) break;
           var letters = rowLetters(st, i, n), html = '';
-          for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0);
+          for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0, cfg.font);
           var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + zoomTag() + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
           row.style.marginTop = top + 'px';
           row.style.height = s + 'px';
@@ -459,10 +460,10 @@
   var TESTS = [
     chartTest({
       id: 'snellen', name: 'Snellen chart', cat: 'Distance acuity',
-      standard: 'Snellen (1862): the classic 11-line chart (E, FP, TOZ, LPED … PEZOLCFTD) in block letters on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. Lines 20/200 to 20/10.',
+      standard: 'Snellen chart as printed by Johnson City Eye Clinic: nine lines from 20/200 to 20/20 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT) in slab-serif letters on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. The printed chart is read at 10 ft; here sizes follow your test distance.',
       exact: true, fit: 'Letter sizes are exact for your calibrated screen and distance. Lines too big for the screen are skipped, and a line too wide for the screen shows its first letters.',
       desc: 'The classic eye-doctor letter chart.',
-      dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, gap: 1, rowGap: 1,
+      font: 'serif', dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, gap: 1, rowGap: 1,
       intro: '<p>Stand at your test distance (set in Settings). Cover one eye.</p><p>Read each line from the top. The smallest line where you read most letters is your result. Swipe up for smaller lines and down for bigger ones.</p><p>Repeat with the other eye.</p>'
     }),
     chartTest({
