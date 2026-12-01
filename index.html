@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Eye Tests">
+<meta name="description" content="A library of standard eye tests for your phone: Snellen, ETDRS, Landolt C, Amsler grid, near card, contrast, color and more.">
+<title>Eye Tests</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<main id="home" class="view page">
+  <header class="top">
+    <h1>Eye Tests</h1>
+    <a class="iconbtn" href="#/settings" aria-label="Settings">Settings</a>
+  </header>
+
+  <div id="calib-banner" class="banner" hidden>
+    <b>Calibrate your screen first.</b> Letter sizes depend on it. It takes a minute with any bank or ID card.
+    <a href="#/settings">Calibrate</a>
+  </div>
+
+  <p class="lead">A library of standard eye charts, drawn at true size for your screen. Test distance: <b id="home-distance"></b> · <a href="#/settings">change</a></p>
+
+  <div id="library"></div>
+
+  <aside class="disclaimer">
+    <b>Screening and fun only, not a diagnosis.</b> Phone screens, lighting and distance all vary. See an eye doctor for a real exam, and right away for sudden vision loss, flashes, new floaters, pain, or distortion.
+  </aside>
+
+  <section class="tips">
+    <h2>For the biggest view</h2>
+    <ul>
+      <li>Tests open full screen and keep the screen awake. Tap the chart to show or hide the controls.</li>
+      <li>On iPhone, use Share › Add to Home Screen and open it from there to hide Safari’s bars.</li>
+      <li>Turn the phone sideways for larger lines. Set brightness high.</li>
+    </ul>
+  </section>
+</main>
+
+<section id="settings" class="view page" hidden>
+  <header class="top">
+    <a class="iconbtn" href="#/" aria-label="Back">‹ Back</a>
+    <h1>Settings</h1>
+    <span></span>
+  </header>
+
+  <section class="panel">
+    <h2>1. Screen size</h2>
+    <p>Hold a bank card, ID or library card (standard 85.6 × 54 mm) against the screen and drag the slider until the blue card matches it exactly.</p>
+    <div id="card-wrap" class="card-wrap"><div id="card" class="card-shape"><span>Card</span></div></div>
+    <div class="slider-row">
+      <button id="ppmm-minus" type="button" class="small" aria-label="Smaller">−</button>
+      <input id="ppmm" type="range" min="2" max="14" step="0.01" aria-label="Pixels per millimetre">
+      <button id="ppmm-plus" type="button" class="small" aria-label="Larger">+</button>
+    </div>
+    <p class="row-between"><span id="ppmm-out" class="muted"></span><span id="calib-status" class="status"></span></p>
+    <button id="calib-save" type="button" class="primary">Save calibration</button>
+  </section>
+
+  <section class="panel">
+    <h2>2. Test distance</h2>
+    <p>How far your eyes are from the screen for distance charts. With a mirror, use the total path: you to mirror plus mirror to phone.</p>
+    <div class="row">
+      <input id="distance" type="number" min="0.3" max="20" step="0.05" inputmode="decimal" aria-label="Distance in metres"> <span>m</span> <span id="distance-ft" class="muted"></span>
+    </div>
+    <div class="chips">
+      <button type="button" data-dist="1">1 m</button>
+      <button type="button" data-dist="2">2 m</button>
+      <button type="button" data-dist="3.048">10 ft</button>
+      <button type="button" data-dist="4">4 m</button>
+      <button type="button" data-dist="6">6 m</button>
+      <button type="button" data-dist="6.096">20 ft</button>
+    </div>
+    <p class="muted">A phone fits the big lines best at 3 m (10 ft) or less.</p>
+  </section>
+
+  <section class="panel">
+    <h2>3. Display</h2>
+    <label class="field">Acuity notation
+      <select id="units"><option value="ft">20/20 (feet)</option><option value="m">6/6 (metres)</option></select>
+    </label>
+    <label class="check"><input id="mirror" type="checkbox"> Mirror mode (charts flipped, for reading in a mirror)</label>
+    <label class="check"><input id="invert" type="checkbox"> White on black</label>
+  </section>
+
+  <button id="reset" type="button" class="link">Reset all settings</button>
+</section>
+
+<section id="test" class="view" hidden>
+  <div id="stage" class="stage"></div>
+  <div id="hud-top" class="hud autohide">
+    <button id="close" type="button" class="hbtn round" aria-label="Close test">✕</button>
+    <div class="hud-text">
+      <div id="test-title" class="hud-title"></div>
+      <div id="hud-label" class="hud-label"></div>
+      <div id="hud-note" class="hud-note" hidden></div>
+    </div>
+    <button id="info" type="button" class="hbtn round" aria-label="Instructions">i</button>
+  </div>
+  <div id="hud-bottom" class="hud autohide"><div id="hud-buttons"></div></div>
+  <div id="pad" class="pad" hidden></div>
+  <div id="intro" class="sheet-wrap" hidden>
+    <div class="sheet">
+      <h2 id="intro-title"></h2>
+      <div id="intro-body"></div>
+      <button id="intro-start" type="button" class="primary">Start</button>
+    </div>
+  </div>
+</section>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="js/optotypes.js"></script>
+<script src="js/plates.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
