@@ -48,7 +48,10 @@
   // Letter height for a given minimum angle of resolution (MAR, arcmin) at distance d (m):
   // the whole letter subtends 5 x MAR arcmin.
   function letterMm(mar, distM) { return 2 * distM * 1000 * Math.tan((5 * mar / 60) * Math.PI / 180 / 2); }
-  function letterPx(mar, distM) { return letterMm(mar, distM == null ? S.distance : distM) * ppmm(); }
+  // In-app zoom (1 = calibrated true size). Not saved, so each visit starts true to size.
+  var Z = 1;
+  function zoomTag() { return Z === 1 ? '' : ' ×' + (Math.round(Z * 100) / 100); }
+  function letterPx(mar, distM) { return letterMm(mar, distM == null ? S.distance : distM) * ppmm() * Z; }
   function acuity(mar) {
     return S.units === 'm' ? metric(mar) : feet(mar);
   }
@@ -95,7 +98,7 @@
       return st.rows[i].slice(0, n);
     }
     return Object.assign({
-      far: true,
+      far: true, sized: true,
       init: function () { return { level: 0, rows: {}, single: false, first: 0 }; },
       measure: function (st) { return 'Top line ' + notations(cfg.levels[st.level].mar) + ' · at ' + fmtDist(S.distance); },
       render: function (stage, st) {
@@ -114,7 +117,7 @@
           if (shown && used + top + s > H) break;
           var letters = rowLetters(st, i, n), html = '';
           for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0);
-          var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
+          var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + zoomTag() + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
           row.style.marginTop = top + 'px';
           row.style.height = s + 'px';
           chart.appendChild(row);
@@ -172,7 +175,7 @@
       st.dir = nextDir(st.dir);
     }
     return Object.assign({
-      far: true,
+      far: true, sized: true,
       pad: true,
       init: function () { return { level: 0, trial: 0, correct: 0, dir: nextDir(-1), best: -1, done: false, started: false, first: 0, last: '' }; },
       measure: function (st) {
@@ -229,7 +232,7 @@
     init: function () { return {}; },
     render: function (stage, st) {
       var box = stage.getBoundingClientRect();
-      var side = Math.floor(Math.min(box.width * 0.96, box.height * 0.88, 100 * ppmm()));
+      var side = Math.floor(Math.min(box.width * 0.96, box.height * 0.88, 100 * ppmm()) * Z);
       var cellMm = side / 20 / ppmm();
       st.distCm = cellMm / Math.tan(Math.PI / 180) / 10;
       var lines = '';
@@ -256,7 +259,7 @@
     intro: '<p>Stand at your test distance with your usual glasses or contacts. Cover one eye.</p><p>Do all lines look equally black and sharp? If some look darker or crisper, note the clock numbers.</p><p>Repeat with the other eye.</p>',
     init: function () { return {}; },
     render: function (stage) {
-      var box = stage.getBoundingClientRect(), side = Math.floor(Math.min(box.width, box.height) * 0.94);
+      var box = stage.getBoundingClientRect(), side = Math.floor(Math.min(box.width, box.height) * 0.94 * Z);
       var g = '';
       for (var h = 1; h <= 12; h++) {
         var a = (h * 30 - 90) * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), px = -sa, py = ca;
@@ -276,7 +279,7 @@
     standard: 'N notation (Faculty of Ophthalmologists, 1952): Times New Roman at N5–N24 points, read at 40 cm. Jaeger numbers shown for reference only; Jaeger sizes were never standardized.',
     exact: true, fit: 'Exact once the screen is calibrated.',
     desc: 'Paragraphs from N24 down to N5 for reading vision.',
-    dist: 'near', scroll: true,
+    dist: 'near', scroll: true, sized: true,
     measure: function () { return 'N-point at 40 cm · result: smallest N size read (N8 ≈ 1.0M ≈ 20/50)'; },
     intro: '<p>Wear your reading glasses if you use them. Hold the phone 40 cm (16 in) from your eyes in good light.</p><p>Cover one eye and read down to the smallest paragraph you can read comfortably. Scroll for smaller text.</p>',
     texts: {
@@ -295,7 +298,7 @@
     render: function (stage) {
       var card = el('div', 'nearcard'), sizes = [24, 18, 14, 12, 10, 9, 8, 6, 5];
       sizes.forEach(function (n) {
-        var px = n * (25.4 / 72) * ppmm();
+        var px = n * (25.4 / 72) * ppmm() * Z;
         var p = el('div', 'nearrow', '<span class="nlabel"><b>N' + n + '</b> · ≈' + nearTest.jaeger[n] + ' · ' + (n / 8).toFixed(2) + 'M · ≈' + feet((n / 8) / 0.4) + ' (' + metric((n / 8) / 0.4) + ') at 40 cm</span><p style="font-size:' + px.toFixed(2) + 'px">' + esc(nearTest.texts[n]) + '</p>');
         card.appendChild(p);
       });
@@ -335,7 +338,7 @@
     render: function (stage, st) {
       var box = stage.getBoundingClientRect(), W = box.width * 0.94, H = box.height * 0.8;
       var portrait = box.height > box.width;
-      var s = portrait ? Math.min(W / 4.1, H / 4) : Math.min(W / 8, H * 0.45);
+      var s = (portrait ? Math.min(W / 4.1, H / 4) : Math.min(W / 8, H * 0.45)) * Z;
       var wrap = el('div', portrait ? 'cs cs-col' : 'cs');
       for (var t = st.row * 2; t < Math.min(CS.length, st.row * 2 + 2); t++) {
         if (!st.rows[t]) st.rows[t] = pick(SLOAN, 3);
@@ -387,7 +390,7 @@
     intro: '<p>Use good daylight-like light, full brightness, and turn off night mode, True Tone or blue-light filters.</p><p>Hold the phone at arm’s length and say the number you see in each plate. Then tap Show answer.</p><p>The first plate should be readable by everyone.</p>',
     init: function () { return { i: 0, plates: newPlates(), reveal: false }; },
     render: function (stage, st) {
-      var box = stage.getBoundingClientRect(), size = Math.floor(Math.min(box.width, box.height) * 0.9);
+      var box = stage.getBoundingClientRect(), size = Math.floor(Math.min(Math.min(box.width, box.height) * 0.9 * Z, 2400));
       var c = el('canvas', 'plate');
       stage.appendChild(el('div', 'center')).appendChild(c);
       Plates.draw(c, size, st.plates[st.i]);
@@ -425,7 +428,7 @@
     render: function (stage, st) {
       var box = stage.getBoundingClientRect(), row = box.width >= box.height;
       var hw = row ? box.width / 2 : box.width, hh = row ? box.height : box.height / 2;
-      var s = Math.min(hw / 4.4, hh * 0.35);
+      var s = Math.min(hw / 4.4, hh * 0.35) * Z;
       var wrap = el('div', 'duo' + (row ? '' : ' duo-col'));
       ['#e3261c', '#1f9e3a'].forEach(function (bg) {
         var half = el('div', 'duo-half'), html = '';
@@ -623,6 +626,8 @@
     cur.test.render(stage, cur.st);
     var tag = $('#measure');
     var m = S.labels && cur.test.measure ? cur.test.measure(cur.st) : '';
+    if (m && Z !== 1 && cur.test.sized) m = 'Zoom ' + Math.round(Z * 100) + '%: shown ' + (Math.round(Z * 100) / 100) + '× the chart size, so these values don’t hold. Reset to 100% to measure. · ' + m;
+    syncZoom();
     tag.textContent = m;
     tag.hidden = !m;
     drawHud();
@@ -643,7 +648,7 @@
       btn.addEventListener('click', function (e) { e.stopPropagation(); b.fn(); draw(); poke(); });
       bar.appendChild(btn);
     });
-    $('#hud-bottom').hidden = !(h.buttons && h.buttons.length);
+    $('#hud-buttons').hidden = !(h.buttons && h.buttons.length);
     var pad = $('#pad');
     pad.innerHTML = '';
     pad.hidden = !h.pad;
@@ -703,6 +708,9 @@
       if (!cur) return;
       if (e.key === 'Escape') { if (!$('#intro').hidden) $('#intro').hidden = true; else closeTest(); return; }
       if (!$('#intro').hidden) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); startTest(); } return; }
+      if (e.key === '+' || e.key === '=') { setZoom(Z * 1.1); return; }
+      if (e.key === '-' || e.key === '_') { setZoom(Z / 1.1); return; }
+      if (e.key === '0') { setZoom(1); return; }
       if (cur.test.key && cur.test.key(cur.st, e.key)) { e.preventDefault(); draw(); }
     });
     $('#close').addEventListener('click', function (e) { e.stopPropagation(); closeTest(); });
@@ -718,6 +726,30 @@
       rt = setTimeout(function () { var k = layoutKey(); if (k !== lastLayout) { lastLayout = k; draw(); } }, 120);
     });
   }
+  // ---------- zoom ----------
+  function setZoom(z) {
+    z = Math.max(0.25, Math.min(4, z));
+    if (Math.abs(z - 1) < 0.03) z = 1;
+    Z = Math.round(z * 100) / 100;
+    draw();
+    poke();
+  }
+  function syncZoom() {
+    var r = $('#zoom');
+    r.value = (Math.log(Z) / Math.LN2).toFixed(2);
+    $('#zoom-out').textContent = Math.round(Z * 100) + '%';
+    $('#zoom-reset').disabled = Z === 1;
+    $('#zoombar').classList.toggle('off100', Z !== 1);
+  }
+  function bindZoom() {
+    var r = $('#zoom');
+    r.addEventListener('input', function (e) { e.stopPropagation(); setZoom(Math.pow(2, parseFloat(r.value))); });
+    $('#zoom-minus').addEventListener('click', function (e) { e.stopPropagation(); setZoom(Z / 1.1); });
+    $('#zoom-plus').addEventListener('click', function (e) { e.stopPropagation(); setZoom(Z * 1.1); });
+    $('#zoom-reset').addEventListener('click', function (e) { e.stopPropagation(); setZoom(1); });
+    ['pointerdown', 'pointerup'].forEach(function (ev) { $('#zoombar').addEventListener(ev, function (e) { e.stopPropagation(); }); });
+  }
+
   function startTest() { $('#intro').hidden = true; enterImmersive(); showHud(false); }
 
   // ---------- fullscreen + keep awake ----------
@@ -775,6 +807,7 @@
   function init() {
     bindSettings();
     bindStage();
+    bindZoom();
     window.addEventListener('hashchange', route);
     route();
     if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

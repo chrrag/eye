@@ -51,6 +51,7 @@ Every chart shows its measure along the bottom (turn off in Settings):
 
 ## Using a test
 
+- **Zoom:** the slider (or − / +, or the + and − keys) scales any test from 25% to 400%; 100% is true size. Away from 100%, labels are marked (for example 20/20 ×1.5) because the acuity values no longer hold.
 - Tap the chart to show or hide the controls. ✕ closes, **i** shows the instructions and the standard.
 - Letter charts: swipe up for smaller lines, down for bigger, sideways for new letters.
 - Tumbling E and Landolt C: a helper taps the direction the person reports (or swipes that way, or uses arrow keys). 3 right out of 5 moves to the next smaller size.

@@ -155,6 +155,10 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 }
 #hud-top { top: 0; display: flex; align-items: center; gap: 10px; padding: calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 8px calc(10px + env(safe-area-inset-left)); }
 #hud-bottom { bottom: 0; padding: 8px calc(10px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); }
+.zoombar { display: flex; align-items: center; gap: 8px; max-width: 560px; margin: 0 auto 8px; }
+.zoombar input { flex: 1; min-width: 80px; accent-color: #fff; }
+.zoom-out { min-width: 48px; text-align: center; font-weight: 700; font-size: 0.9rem; font-variant-numeric: tabular-nums; }
+.zoombar.off100 .zoom-out { color: #ffd25e; }
 #hud-buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
 .hud-text { flex: 1; min-width: 0; text-align: center; }
 .hud-title { font-weight: 650; font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -173,7 +177,7 @@ h2 { font-size: 1.05rem; margin: 0 0 8px; }
 #test.hud-off .stage { cursor: none; }
 
 .pad {
-  position: absolute; z-index: 6; right: calc(10px + env(safe-area-inset-right)); bottom: calc(70px + env(safe-area-inset-bottom));
+  position: absolute; z-index: 6; right: calc(10px + env(safe-area-inset-right)); bottom: calc(124px + env(safe-area-inset-bottom));
   display: grid; grid-template-columns: repeat(3, 48px); gap: 6px;
 }
 #test.hud-off .pad { bottom: calc(36px + env(safe-area-inset-bottom)); }
