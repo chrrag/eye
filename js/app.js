@@ -79,6 +79,11 @@
   var SNELLEN = [[200, 'E'], [100, 'FP'], [80, 'TOZ'], [63, 'LPED'], [50, 'PECFD'], [40, 'EDFCZP'], [32, 'FELOPZD'],
     [25, 'DEFPOTEC'], [20, 'LEFODPCT']]
     .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split('') }; });
+  // Lines and letters of the "Snellen Eye Chart, 20 feet, A4" printout (Sloan-style
+  // sans-serif letters): eight lines from 20/200 to 20/20.
+  var SNELLEN_A4 = [[200, 'N'], [100, 'RD'], [70, 'HZO'], [50, 'SNCV'], [40, 'KDRHO'], [30, 'ZOVSCN'], [25, 'DHKNVRS'],
+    [20, 'OZCHVSDK']]
+    .map(function (p) { return { mar: p[0] / 20, n: p[1].length, classic: p[1].split('') }; });
   // ETDRS / ISO 8596 progression: logMAR 1.0 down to -0.3 in 0.1 steps, 5 optotypes per line.
   var LOGMAR = [];
   for (var lm = 10; lm >= -3; lm--) LOGMAR.push({ mar: Math.pow(10, lm / 10), n: 5 });
@@ -92,20 +97,25 @@
   // Line-by-line letter chart drawn at true size. Shows the selected line and
   // as many smaller lines below it as fit on screen.
   function chartTest(cfg) {
+    // A chart can offer several letter sets (cfg.sets); st.set picks one.
+    function cur(st) { return cfg.sets ? cfg.sets[st.set] : cfg; }
     // Each line keeps its own letters whatever the zoom or screen width;
     // a narrow screen shows the first n of them.
     function rowLetters(st, i, n) {
-      if (!st.rows[i]) st.rows[i] = (cfg.levels[i].classic && !st.shuffled) ? cfg.levels[i].classic : pick(cfg.letters, cfg.levels[i].n);
+      if (!st.rows[i]) st.rows[i] = (cur(st).levels[i].classic && !st.shuffled) ? cur(st).levels[i].classic : pick(cur(st).letters, cur(st).levels[i].n);
       return st.rows[i].slice(0, n);
     }
     return Object.assign({
       far: true, sized: true,
-      init: function () { return { level: 0, rows: {}, single: false, first: 0 }; },
-      measure: function (st) { return 'Top line ' + notations(cfg.levels[st.level].mar) + ' · at ' + fmtDist(S.distance); },
+      init: function () {
+        var set = cfg.sets ? Math.min(cfg.sets.length - 1, Math.max(0, store.get('set.' + cfg.id, 0) | 0)) : 0;
+        return { level: 0, rows: {}, single: false, first: 0, set: set };
+      },
+      measure: function (st) { return (cfg.sets ? cur(st).name + ' · ' : '') + 'Top line ' + notations(cur(st).levels[st.level].mar) + ' · at ' + fmtDist(S.distance); },
       render: function (stage, st) {
         var labW = S.labels ? 70 : 0;
         var box = stage.getBoundingClientRect(), W = box.width * 0.97 - labW, H = box.height * 0.92 - (S.labels ? 48 : 0);
-        var lv = cfg.levels, i, first = lv.length - 1;
+        var lv = cur(st).levels, i, first = lv.length - 1;
         for (i = 0; i < lv.length; i++) { var s0 = letterPx(lv[i].mar); if (s0 <= H && s0 <= W) { first = i; break; } }
         st.first = first;
         if (st.level < first) st.level = first;
@@ -117,7 +127,7 @@
           var top = shown ? s * cfg.rowGap : 0;
           if (shown && used + top + s > H) break;
           var letters = rowLetters(st, i, n), html = '';
-          for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0, cfg.font);
+          for (var k = 0; k < n; k++) html += Opt.svg(letters[k], s, 0, k < n - 1 ? g : 0, cur(st).font);
           var row = el('div', 'crow', '<div class="letters">' + html + (S.labels ? '<span class="rowlabel"><b>' + acuity(lv[i].mar) + zoomTag() + '</b><br>' + otherNotations(lv[i].mar) + '</span>' : '') + '</div>');
           row.style.marginTop = top + 'px';
           row.style.height = s + 'px';
@@ -128,26 +138,30 @@
         stage.appendChild(chart);
       },
       hud: function (st) {
-        var mar = cfg.levels[st.level].mar;
+        var mar = cur(st).levels[st.level].mar;
         var note = st.first > 0 ? 'Larger lines need you to stand closer than ' + fmtDist(S.distance) + '.' : '';
         return {
           label: 'Top line ' + notations(mar), note: note,
           buttons: [
             { t: 'Bigger', fn: function () { st.level = Math.max(st.first, st.level - 1); }, off: st.level <= st.first },
-            { t: 'Smaller', fn: function () { st.level = Math.min(cfg.levels.length - 1, st.level + 1); }, off: st.level >= cfg.levels.length - 1 },
+            { t: 'Smaller', fn: function () { st.level = Math.min(cur(st).levels.length - 1, st.level + 1); }, off: st.level >= cur(st).levels.length - 1 },
             { t: 'New letters', fn: function () { st.rows = {}; st.shuffled = true; } },
-            cfg.levels[0].classic && st.shuffled ? { t: 'Classic letters', fn: function () { st.rows = {}; st.shuffled = false; } } : null,
+            cur(st).levels[0].classic && st.shuffled ? { t: 'Classic letters', fn: function () { st.rows = {}; st.shuffled = false; } } : null,
+            cfg.sets ? { t: 'Chart: ' + cur(st).name, fn: function () {
+              st.set = (st.set + 1) % cfg.sets.length; st.rows = {}; st.shuffled = false; st.level = 0;
+              store.set('set.' + cfg.id, st.set);
+            } } : null,
             { t: st.single ? 'Full chart' : 'One line', fn: function () { st.single = !st.single; } }
           ].filter(Boolean)
         };
       },
       swipe: function (st, dir) {
-        if (dir === 'up') st.level = Math.min(cfg.levels.length - 1, st.level + 1);
+        if (dir === 'up') st.level = Math.min(cur(st).levels.length - 1, st.level + 1);
         else if (dir === 'down') st.level = Math.max(st.first, st.level - 1);
         else { st.rows = {}; st.shuffled = true; }
       },
       key: function (st, k) {
-        if (k === 'ArrowDown') st.level = Math.min(cfg.levels.length - 1, st.level + 1);
+        if (k === 'ArrowDown') st.level = Math.min(cur(st).levels.length - 1, st.level + 1);
         else if (k === 'ArrowUp') st.level = Math.max(st.first, st.level - 1);
         else if (k === ' ' || k === 'n') { st.rows = {}; st.shuffled = true; }
         else return false;
@@ -460,10 +474,14 @@
   var TESTS = [
     chartTest({
       id: 'snellen', name: 'Snellen chart', cat: 'Distance acuity',
-      standard: 'Snellen chart as printed by Johnson City Eye Clinic: nine lines from 20/200 to 20/20 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT) in slab-serif letters on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. The printed chart is read at 10 ft; here sizes follow your test distance.',
+      standard: 'Snellen letter charts, two letter sets to pick from with the Chart button. Johnson City Eye Clinic chart: nine lines 20/200 to 20/20 (E, FP, TOZ, LPED, PECFD, EDFCZP, FELOPZD, DEFPOTEC, LEFODPCT) in slab-serif letters. 20 ft A4 chart: eight lines 20/200 to 20/20 (N, RD, HZO, SNCV, KDRHO, ZOVSCN, DHKNVRS, OZCHVSDK) in Sloan-style sans-serif letters. Both on a 5 × 5 grid, stroke = 1/5 of letter height; 20/20 (6/6) letters subtend 5 arcmin; letter spacing = 1 letter width. Sizes follow your test distance, not the printed charts’ distances.',
       exact: true, fit: 'Letter sizes are exact for your calibrated screen and distance. Lines too big for the screen are skipped, and a line too wide for the screen shows its first letters.',
       desc: 'The classic eye-doctor letter chart.',
-      font: 'serif', dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, gap: 1, rowGap: 1,
+      dist: 'far', letters: SNELLEN_LETTERS, levels: SNELLEN, font: 'serif', gap: 1, rowGap: 1,
+      sets: [
+        { name: 'Johnson City', levels: SNELLEN, letters: SNELLEN_LETTERS, font: 'serif' },
+        { name: '20 ft A4', levels: SNELLEN_A4, letters: SLOAN }
+      ],
       intro: '<p>Stand at your test distance (set in Settings). Cover one eye.</p><p>Read each line from the top. The smallest line where you read most letters is your result. Swipe up for smaller lines and down for bigger ones.</p><p>Repeat with the other eye.</p>'
     }),
     chartTest({
